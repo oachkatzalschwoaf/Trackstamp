@@ -22,6 +22,8 @@ class AppState {
   /** index of the selected photo cell */
   cell = $state<number | null>(null);
   tab = $state<Tab>('bg');
+  /** phone: the image fills the screen, panel and tabs are hidden */
+  fullView = $state(false);
   /** bumped when images or fonts have loaded, which are not reactive themselves */
   tick = $state(0);
   /** the saved work has been restored (saving starts only then) */

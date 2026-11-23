@@ -147,7 +147,39 @@ body {
   overscroll-behavior: contain;
 }
 
+/* Phone: a button on the image hides panel and tabs so the image gets the whole screen. */
+.full-view-btn {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgb(0 0 0 / 55%);
+  color: #ffffff;
+  cursor: pointer;
+}
+
+@media (max-width: 899.98px) {
+  .app.full-view {
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-areas: 'bar' 'stage';
+  }
+  .app.full-view .panel,
+  .app.full-view .tabbar {
+    display: none;
+  }
+}
+
 @media (min-width: 900px) {
+  .full-view-btn {
+    display: none;
+  }
   .app {
     grid-template-columns: minmax(0, 1fr) var(--panel-width);
     grid-template-rows: auto auto minmax(0, 1fr);
@@ -343,6 +375,12 @@ button:disabled {
   font-size: 0.88rem;
   cursor: pointer;
   line-height: 1.15;
+}
+
+.chip.symbol {
+  min-width: 44px;
+  padding: 6px 8px;
+  justify-content: center;
 }
 
 .chip small {

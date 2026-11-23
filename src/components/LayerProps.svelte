@@ -4,6 +4,7 @@
   import { STAT_KEYS, defaultFields, statLabel, statValue, type StatKey } from '../lib/stats.ts';
   import { SERIES_KEYS, hasSeries, seriesLabel, type SeriesKey } from '../lib/activity.ts';
   import { FONTS, FONT_IDS, type FontId } from '../lib/fonts.ts';
+  import { SYMBOLS, SYMBOL_IDS, symbolLabel } from '../lib/symbols.ts';
   import { t } from '../lib/i18n.ts';
   import Slider from './Slider.svelte';
   import Seg from './Seg.svelte';
@@ -60,7 +61,21 @@
           </select>
         </label>
         <label class="check"><input type="checkbox" bind:checked={l.upper} /> {t.upper}</label>
-        <label class="check"><input type="checkbox" bind:checked={l.pin} /> {t.pin}</label>
+      </div>
+      <div class="field-count" role="group" aria-label={t.symbol}>
+        <span class="field-label">{t.symbol}</span>
+        <button type="button" class="chip symbol" class:on={!l.symbol} title={t.noSymbol} aria-label={t.noSymbol} aria-pressed={!l.symbol} onclick={() => (l.symbol = null)}>
+          <Icon name="close" size={18} />
+        </button>
+        {#each SYMBOL_IDS as id (id)}
+          {@const g = SYMBOLS[id]}
+          <button type="button" class="chip symbol" class:on={l.symbol === id} title={symbolLabel(id)} aria-label={symbolLabel(id)} aria-pressed={l.symbol === id} onclick={() => (l.symbol = id)}>
+            <svg viewBox="{g.box[0]} {g.box[1]} {g.box[2] - g.box[0]} {g.box[3] - g.box[1]}" height="20" aria-hidden="true">
+              {#if g.fill}<path d={g.fill} fill="currentColor" fill-rule="evenodd" />{/if}
+              {#if g.stroke}<path d={g.stroke} fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />{/if}
+            </svg>
+          </button>
+        {/each}
       </div>
       <Slider label={t.fontSize} min={24} max={220} value={l.size} oninput={(v) => (l.size = v)} />
       <Seg label={t.align} options={ALIGN} value={l.align} onchange={(v) => (l.align = v)} />

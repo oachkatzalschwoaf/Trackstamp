@@ -12,6 +12,7 @@ import { getImage } from './images.ts';
 import { mosaicCount, type MosaicId } from './mosaic.ts';
 import { t } from './i18n.ts';
 import { statLabel, type StatKey } from './stats.ts';
+import { symbolLabel, type SymbolId } from './symbols.ts';
 import { clamp, newId } from './util.ts';
 
 export type FormatId = 'original' | '9:16' | '4:5' | '1:1' | '3:4' | '2:3';
@@ -126,8 +127,8 @@ export interface TextLayer extends LayerBase {
   color: string;
   size: number;
   upper: boolean;
-  /** map pin in front */
-  pin: boolean;
+  /** map pin or sport symbol in front of the text, or alone when the text is empty */
+  symbol: SymbolId | null;
   /** background box colour */
   box: string | null;
   boxOpacity: number;
@@ -226,7 +227,7 @@ export const newTextLayer = (text: string): TextLayer => ({
   color: '#ffffff',
   size: 80,
   upper: true,
-  pin: false,
+  symbol: null,
   box: null,
   boxOpacity: 0.8,
   align: 'left',
@@ -249,8 +250,18 @@ export function normalizeDoc(saved: Partial<Doc>): Doc {
     version: 1,
     background: { ...doc.background, ...saved.background },
     output: { ...doc.output, ...saved.output },
-    layers: (saved.layers ?? []).filter((l) => l && l.type in DEFAULTS).map((l) => ({ ...DEFAULTS[l.type](), ...l }) as Layer),
+    layers: (saved.layers ?? []).filter((l) => l && l.type in DEFAULTS).map(normalizeLayer),
   };
+}
+
+function normalizeLayer(saved: Layer): Layer {
+  const l = { ...DEFAULTS[saved.type](), ...saved } as Layer;
+  // text layers had `pin: boolean` before they could show a sport symbol
+  if (l.type === 'text' && 'pin' in l) {
+    const { pin, ...rest } = l as TextLayer & { pin: unknown };
+    return { ...rest, symbol: 'symbol' in saved ? rest.symbol : pin ? 'pin' : null };
+  }
+  return l;
 }
 
 /** Width / height of the image. "Original" follows the first photo (or overlay image). */
@@ -283,6 +294,6 @@ export function layerName(l: Layer): string {
     case 'chart':
       return `${name}: ${seriesLabel(l.series)}`;
     case 'text':
-      return `${name}: ${l.text.split('\n')[0] || '…'}`;
+      return `${name}: ${l.text.split('\n')[0] || (l.symbol ? symbolLabel(l.symbol) : '…')}`;
   }
 }

@@ -35,10 +35,12 @@ photo(s) in, overlay on top, image out.
   heart rate, power, calories, max. altitude; for dives max. depth, dive time, water temperature
   and the depth profile. Gravel and mountain-bike rides are recognised.
 - **Templates in Strava's style** with 1–6 stats (column, grid, bottom banner, profile, route
-  only, row); afterwards every part is a layer of its own.
+  only, row); afterwards every part is a layer of its own. The title is the activity's name with a
+  map pin, or only a symbol for the sport (ride, gravel, run, hike, dive …) when the file has no
+  name; the symbol can be changed or put in front of any text.
 - **Editing by touch:** drag, pinch to scale and turn, a handle for the mouse, snapping to the
-  centre lines, undo/redo. Labels and values can be overwritten or typed in by hand, also without
-  a file.
+  centre lines, undo/redo, a full view on the phone so the image is not small while you move
+  things. Labels and values can be overwritten or typed in by hand, also without a file.
 - **Export** as PNG or JPEG in 1080, 1440 or 2160 px (shorter side), with the photos or as a
   transparent overlay only; on the phone straight into the share sheet (Instagram, WhatsApp …).
 - **Private:** everything happens in the browser. Photos and activities are never uploaded; the

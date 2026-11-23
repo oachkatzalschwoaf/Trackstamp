@@ -48,6 +48,10 @@ changes to the app.
   depth samples make any activity a dive. `track()` (Web Mercator, thinned) and `series()`
   (≤ 500 averaged steps) feed the route and chart layers.
 - `stats.ts` — the stat keys, how each value is formatted, and per-sport default fields.
+- `symbols.ts` — what a text layer can show in front of its text or alone (`symbol`: map pin or
+  one per sport): own line drawings on a 24 × 24 grid with their visible box, used by the canvas
+  and the picker in `LayerProps.svelte`. When the file has no usable name, presets give the title
+  only the sport symbol.
 - `presets.ts` — templates; they measure layers with `measureLayer()` and stack them in units for
   the current aspect. `state.relayoutIfUntouched()` lays an untouched preset out again when the
   aspect changes (first photo, new format).
@@ -75,6 +79,8 @@ changes to the app.
   reads `app.tick`. Pointer handling works in canvas pixels: a layer under the finger moves, the
   round handle scales and turns, two fingers pinch the selected layer or zoom the selected photo
   cell, a drag on a photo pans it, a tap on an empty cell opens the photo picker.
+- On the phone a button on the stage sets `app.fullView`: panel and tabs are hidden and the image
+  gets the whole screen. From 900 px wide the button is hidden and the flag has no effect.
 - Dropped files go through `importFiles()`: photos first (they can change the aspect), then
   overlays (PNG/WebP with transparency), then the activity.
 - Ad-hoc UI checks: run the build with `npm run preview`, drive headless Edge over the DevTools

@@ -118,7 +118,7 @@
 <svelte:window onkeydown={keydown} ondragover={dragover} ondragleave={(e) => e.relatedTarget === null && (dragging = false)} ondrop={drop} />
 
 {#key app.lang}
-  <div class="app">
+  <div class="app" class:full-view={app.fullView}>
     <header class="bar">
       <img class="logo" src="./icon.svg" alt="" width="28" height="28" />
       <strong class="brand">{APP_NAME}</strong>
@@ -136,6 +136,16 @@
     <main class="stage-area">
       <Stage onEmptyCell={pickCell} />
       {#if app.busy}<div class="busy" role="status">{t.busy}</div>{/if}
+      <button
+        type="button"
+        class="full-view-btn"
+        title={app.fullView ? t.exitFullView : t.fullView}
+        aria-label={app.fullView ? t.exitFullView : t.fullView}
+        aria-pressed={app.fullView}
+        onclick={() => (app.fullView = !app.fullView)}
+      >
+        <Icon name={app.fullView ? 'shrink' : 'expand'} />
+      </button>
     </main>
 
     <nav class="tabbar" aria-label="Menu">

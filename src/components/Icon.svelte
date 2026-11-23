@@ -26,6 +26,8 @@
     file: 'M6 3h8l4 4v14H6zM14 3v4h4',
     close: 'M6 6l12 12M18 6L6 18',
     upload: 'M12 15V3M7 8l5-5 5 5M4 15v6h16v-6',
+    expand: 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5',
+    shrink: 'M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5',
   } as const;
   export type IconName = keyof typeof PATHS;
 </script>

@@ -3,11 +3,12 @@
  * profile. They replace the data layers (not images or the background); every layer stays
  * movable afterwards.
  */
-import { hasSeries, hasTrack, sportLabel, type Activity, type SeriesKey } from './activity.ts';
+import { hasSeries, hasTrack, type Activity, type SeriesKey } from './activity.ts';
 import { t } from './i18n.ts';
-import { DARK, newChartLayer, newRouteLayer, newStatsLayer, newTextLayer, type Layer } from './model.ts';
+import { DARK, newChartLayer, newRouteLayer, newStatsLayer, newTextLayer, type Layer, type TextLayer } from './model.ts';
 import { measureLayer } from './render.ts';
 import { defaultFields } from './stats.ts';
+import type { SymbolId } from './symbols.ts';
 
 export type PresetId = 'column' | 'grid' | 'bottom' | 'profile' | 'route' | 'row';
 
@@ -26,7 +27,10 @@ export function profileSeries(a: Activity | null): SeriesKey {
 export function presetLayers(id: PresetId, a: Activity | null, aspect: number): Layer[] {
   const Wu = aspect >= 1 ? 1080 * aspect : 1080;
   const Hu = aspect >= 1 ? 1080 : 1080 / aspect;
-  const title = a?.name.trim() || (a ? sportLabel(a.sport) : t.defaultTitle);
+  // a file without a usable name gets the sport's symbol alone instead of a title
+  const name = a ? a.name.trim() : t.defaultTitle;
+  const symbol: SymbolId = name || !a ? 'pin' : a.sport;
+  const title = (props: Partial<TextLayer>) => Object.assign(newTextLayer(name), { symbol }, props);
 
   const size = (l: Layer) => {
     const s = measureLayer(l, a);
@@ -74,8 +78,7 @@ export function presetLayers(id: PresetId, a: Activity | null, aspect: number): 
 
   switch (id) {
     case 'column': {
-      const t = newTextLayer(title);
-      Object.assign(t, { box: DARK, pin: true, rot: -3, size: 72 });
+      const t = title({ box: DARK, rot: -3, size: 72 });
       const s = newStatsLayer(defaultFields(a, 3), 1);
       s.size = 62;
       const v = visual(320, 300);
@@ -89,8 +92,7 @@ export function presetLayers(id: PresetId, a: Activity | null, aspect: number): 
       const v = visual(Wu * 0.86, Hu * 0.66);
       if (v.type === 'route') v.width = 14;
       put(v, Wu / 2, Hu / 2);
-      const t = newTextLayer(title);
-      Object.assign(t, { pin: true, size: 64, align: 'center' });
+      const t = title({ size: 64, align: 'center' });
       const s = newStatsLayer(defaultFields(a, 6), 3);
       s.size = 52;
       fit(t, Wu * 0.9, Hu, false);
@@ -99,8 +101,7 @@ export function presetLayers(id: PresetId, a: Activity | null, aspect: number): 
       return [v, t, s];
     }
     case 'bottom': {
-      const t = newTextLayer(title);
-      Object.assign(t, { box: DARK, pin: true, size: 66, boxOpacity: 0.85 });
+      const t = title({ box: DARK, size: 66, boxOpacity: 0.85 });
       fit(t, Wu * 0.92, Hu, false);
       const ts = size(t);
       put(t, Wu * 0.03 + ts.w / 2, Hu * 0.94 - ts.h / 2);
@@ -114,8 +115,7 @@ export function presetLayers(id: PresetId, a: Activity | null, aspect: number): 
       return [s, v, t];
     }
     case 'profile': {
-      const t = newTextLayer(title);
-      Object.assign(t, { pin: true, size: 70 });
+      const t = title({ size: 70 });
       fit(t, Wu * 0.9, Hu, false);
       put(t, Wu / 2, 80 + size(t).h / 2);
       const c = newChartLayer(profileSeries(a));

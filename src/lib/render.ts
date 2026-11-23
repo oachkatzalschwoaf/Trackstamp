@@ -10,6 +10,7 @@ import { getImage, processedImage } from './images.ts';
 import type { Cell, ChartLayer, Doc, ImageLayer, Layer, RouteLayer, StatsLayer, TextLayer } from './model.ts';
 import { cellRects, type Rect } from './mosaic.ts';
 import { statLabel, statValue } from './stats.ts';
+import { SYMBOLS, type SymbolId } from './symbols.ts';
 import { rgba } from './util.ts';
 
 export interface Size {
@@ -331,27 +332,56 @@ function drawChart(ctx: CanvasRenderingContext2D, l: ChartLayer, a: Activity | n
   return { w, h };
 }
 
-/** Map pin, drawn `size` high with its tip at the bottom, left edge at x. */
-const PIN = new Path2D('M12 2.5a7 7 0 0 0-7 7c0 5.2 7 12 7 12s7-6.8 7-12a7 7 0 0 0-7-7zm0 4.3a2.7 2.7 0 1 1 0 5.4 2.7 2.7 0 0 1 0-5.4z');
-const PIN_W = 14 / 19;
+const glyphPaths = new Map<SymbolId, { stroke: Path2D | null; fill: Path2D | null }>();
+function glyphPath(id: SymbolId) {
+  let p = glyphPaths.get(id);
+  if (!p) {
+    const g = SYMBOLS[id];
+    p = { stroke: g.stroke ? new Path2D(g.stroke) : null, fill: g.fill ? new Path2D(g.fill) : null };
+    glyphPaths.set(id, p);
+  }
+  return p;
+}
+
+/** Draws a symbol `h` high with the top left of its box at x, y. */
+function drawSymbol(ctx: CanvasRenderingContext2D, id: SymbolId, x: number, y: number, h: number): void {
+  const g = SYMBOLS[id];
+  const p = glyphPath(id);
+  const s = h / (g.box[3] - g.box[1]);
+  ctx.save();
+  ctx.translate(x - g.box[0] * s, y - g.box[1] * s);
+  ctx.scale(s, s);
+  if (p.fill) ctx.fill(p.fill, 'evenodd');
+  if (p.stroke) {
+    ctx.strokeStyle = ctx.fillStyle;
+    ctx.lineWidth = 2;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.stroke(p.stroke);
+  }
+  ctx.restore();
+}
 
 function drawText(ctx: CanvasRenderingContext2D, l: TextLayer, opts: RenderOptions): Size {
   const raw = l.text.trim() ? l.text : '';
-  if (!raw) return placeholder(ctx, 500, 120, t.phText, opts.preview);
+  const sym = l.symbol ? SYMBOLS[l.symbol] : null;
+  if (!raw && !sym) return placeholder(ctx, 500, 120, t.phText, opts.preview);
   const size = l.size;
   const upper = l.upper || FONTS[l.font].upper;
-  const lines = (upper ? raw.toUpperCase() : raw).split('\n');
+  const lines = raw ? (upper ? raw.toUpperCase() : raw).split('\n') : [];
   ctx.font = fontCss(l.font, size);
   const cap = ctx.measureText('H').actualBoundingBoxAscent || size * 0.7;
   const gap = size * 0.34;
   const widths = lines.map((t) => ctx.measureText(t).width);
-  const textW = Math.max(1, ...widths);
-  const pinH = cap * 1.25;
-  const pinW = l.pin ? pinH * PIN_W + size * 0.2 : 0;
+  const textW = lines.length ? Math.max(1, ...widths) : 0;
+  // next to text the symbol is a little taller than the capitals; alone it is `size` high
+  const symH = raw ? cap * 1.25 : size;
+  const symW = sym ? (symH * (sym.box[2] - sym.box[0])) / (sym.box[3] - sym.box[1]) : 0;
+  const symGap = sym && raw ? size * 0.2 : 0;
   const padX = l.box ? size * 0.38 : 0;
   const padY = l.box ? size * 0.3 : 0;
-  const w = padX * 2 + pinW + textW;
-  const textH = lines.length * cap + (lines.length - 1) * gap;
+  const w = padX * 2 + symW + symGap + textW;
+  const textH = raw ? lines.length * cap + (lines.length - 1) * gap : symH;
   const h = padY * 2 + textH;
   const x0 = -w / 2;
   const y0 = -h / 2;
@@ -366,19 +396,16 @@ function drawText(ctx: CanvasRenderingContext2D, l: TextLayer, opts: RenderOptio
     ctx.shadowColor = 'transparent';
   }
   ctx.fillStyle = l.color;
-  if (l.pin) {
-    const s = pinH / 19;
-    ctx.save();
-    ctx.translate(x0 + padX - 5 * s, y0 + padY + cap / 2 - pinH / 2 - 2.5 * s);
-    ctx.scale(s, s);
-    ctx.fill(PIN, 'evenodd');
-    ctx.restore();
+  if (l.symbol) {
+    // centred on the first line's capitals, or in the middle when it stands alone
+    const mid = y0 + padY + (raw ? cap / 2 : symH / 2);
+    drawSymbol(ctx, l.symbol, x0 + padX, mid - symH / 2, symH);
   }
   ctx.textBaseline = 'alphabetic';
   ctx.textAlign = 'left';
   lines.forEach((t, i) => {
     const free = textW - widths[i]!;
-    const x = x0 + padX + pinW + (l.align === 'center' ? free / 2 : l.align === 'right' ? free : 0);
+    const x = x0 + padX + symW + symGap + (l.align === 'center' ? free / 2 : l.align === 'right' ? free : 0);
     ctx.fillText(t, x, y0 + padY + cap + i * (cap + gap));
   });
   return { w, h };
