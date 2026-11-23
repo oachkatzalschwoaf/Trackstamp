@@ -22,6 +22,7 @@
   } from './lib/state.svelte.ts';
   import { docAspect } from './lib/model.ts';
   import { pickFiles } from './lib/files.ts';
+  import { takeSharedFiles } from './lib/share.ts';
   import { LANGUAGE_NAMES, setLanguage, STRINGS, t, type Lang } from './lib/i18n.ts';
   import { clamp } from './lib/util.ts';
 
@@ -34,7 +35,10 @@
   ];
 
   onMount(() => {
-    void restoreSession();
+    // files shared to the app come after the saved work, as if they had been dropped on it
+    void restoreSession()
+      .then(takeSharedFiles)
+      .then((files) => (files.length ? importFiles(files) : undefined));
   });
 
   // Saves the document and records an undo step once changes pause.

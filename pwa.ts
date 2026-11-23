@@ -2,11 +2,15 @@
  * Vite plugin that makes the build an installable, offline-capable web app: it writes the web
  * app manifest (with the configured app name) and a service worker that caches every file of
  * the build. Adapted from Topside's pwa.ts.
+ *
+ * The installed app is also a share target: files shared to it arrive as a POST that the service
+ * worker keeps for the app (see src/lib/share.ts).
  */
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Plugin } from 'vite';
+import { SHARE_ACCEPT, SHARE_ACTION, SHARE_CACHE, SHARE_NAME_HEADER, SHARE_PARAM } from './src/lib/share.ts';
 
 const ICONS = ['icon.svg', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png'];
 
@@ -29,6 +33,12 @@ function manifest(name: string): string {
         { src: './icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         { src: './icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' },
       ],
+      share_target: {
+        action: `./${SHARE_ACTION}`,
+        method: 'POST',
+        enctype: 'multipart/form-data',
+        params: { files: [{ name: 'files', accept: SHARE_ACCEPT }] },
+      },
     },
     null,
     2,
@@ -55,9 +65,32 @@ self.addEventListener('activate', (event) => {
   );
 });
 
+// Files shared to the app: kept in a cache of their own, then the app opens and takes them.
+const SHARE_URL = new URL(${JSON.stringify(`./${SHARE_ACTION}`)}, self.registration.scope).href;
+async function receiveShare(request) {
+  try {
+    const data = await request.formData();
+    await caches.delete(${JSON.stringify(SHARE_CACHE)});
+    const cache = await caches.open(${JSON.stringify(SHARE_CACHE)});
+    let i = 0;
+    for (const file of data.getAll('files')) {
+      if (typeof file === 'string') continue;
+      const headers = { 'Content-Type': file.type || 'application/octet-stream', ${JSON.stringify(SHARE_NAME_HEADER)}: encodeURIComponent(file.name) };
+      await cache.put(new Request(new URL('./shared/' + i++, self.registration.scope)), new Response(file, { headers }));
+    }
+  } catch {
+    // nothing usable arrived: the app opens as usual
+  }
+  return Response.redirect(new URL(${JSON.stringify(`./?${SHARE_PARAM}`)}, self.registration.scope).href, 303);
+}
+
 self.addEventListener('fetch', (event) => {
   const request = event.request;
   const url = new URL(request.url);
+  if (request.method === 'POST' && url.origin + url.pathname === SHARE_URL) {
+    event.respondWith(receiveShare(request));
+    return;
+  }
   if (request.method !== 'GET' || url.origin !== self.location.origin) return;
   if (request.mode === 'navigate') {
     // Network first for the page, so updates arrive; after three seconds or offline the cached copy answers.

@@ -23,6 +23,8 @@ export interface RenderOptions {
   background: boolean;
   /** editor: placeholders for empty photo cells and for layers without data */
   preview: boolean;
+  /** the background already drawn at this size (`renderBackground`), drawn instead of it */
+  backdrop?: CanvasImageSource | null;
 }
 
 /** Draws the document; returns each layer's size (units, centred on its position) for editing. */
@@ -32,7 +34,10 @@ export function renderDoc(ctx: CanvasRenderingContext2D, W: number, H: number, d
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, W, H);
   ctx.imageSmoothingQuality = 'high';
-  if (opts.background) drawBackground(ctx, W, H, doc, u, opts.preview);
+  if (opts.background) {
+    if (opts.backdrop) ctx.drawImage(opts.backdrop, 0, 0);
+    else drawBackground(ctx, W, H, doc, u, opts.preview);
+  }
   const boxes = new Map<string, Size>();
   for (const layer of doc.layers) {
     if (layer.hidden) continue;
@@ -53,6 +58,19 @@ export function renderDoc(ctx: CanvasRenderingContext2D, W: number, H: number, d
   }
   ctx.restore();
   return boxes;
+}
+
+/**
+ * Only the background (colour, photos, dim). The editor keeps it in a canvas of its own, so
+ * moving a layer does not scale the photos down again for every frame.
+ */
+export function renderBackground(ctx: CanvasRenderingContext2D, W: number, H: number, doc: Doc, preview: boolean): void {
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+  ctx.imageSmoothingQuality = 'high';
+  drawBackground(ctx, W, H, doc, Math.min(W, H) / 1080, preview);
+  ctx.restore();
 }
 
 let measureCtx: CanvasRenderingContext2D | null = null;

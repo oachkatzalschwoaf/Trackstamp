@@ -27,7 +27,7 @@ const en = {
   dropHere: 'Drop photos, overlays or FIT/GPX files here',
   busy: 'Working …',
   stageLabel: 'Image preview: drag layers, pinch with two fingers to scale and turn',
-  fullView: 'Show the image large',
+  fullView: 'Show the image large (or double-tap it)',
   exitFullView: 'Back to the settings',
   privacy: 'Everything stays on this device: photos and activities are not uploaded anywhere.',
 
@@ -168,6 +168,7 @@ const en = {
   activityHelp: [
     'Garmin Connect (web): activity → gear icon → “Export Original” (the ZIP can be loaded as it is).',
     'Strava (web): activity → ··· → “Export GPX”.',
+    'Android with the app installed: share the downloaded file (or photos) from Files or the gallery to Trackstamp.',
   ],
   name: 'Name',
   sport: 'Sport',
@@ -278,7 +279,7 @@ const de: Strings = {
   dropHere: 'Fotos, Overlays oder FIT/GPX-Dateien hier ablegen',
   busy: 'Moment …',
   stageLabel: 'Bild-Vorschau: Ebenen ziehen, mit zwei Fingern skalieren und drehen',
-  fullView: 'Bild groß anzeigen',
+  fullView: 'Bild groß anzeigen (oder doppelt tippen)',
   exitFullView: 'Zurück zu den Einstellungen',
   privacy: 'Alles bleibt auf diesem Gerät: Fotos und Aktivitäten werden nirgends hochgeladen.',
 
@@ -415,6 +416,7 @@ const de: Strings = {
   activityHelp: [
     'Garmin Connect (Web): Aktivität → Zahnrad → „Original exportieren“ (die ZIP-Datei direkt laden).',
     'Strava (Web): Aktivität → ··· → „GPX exportieren“.',
+    'Android mit installierter App: die heruntergeladene Datei (oder Fotos) aus „Dateien“ oder der Galerie an Trackstamp teilen.',
   ],
   name: 'Name',
   sport: 'Sportart',

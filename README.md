@@ -39,8 +39,8 @@ photo(s) in, overlay on top, image out.
   map pin, or only a symbol for the sport (ride, gravel, run, hike, dive …) when the file has no
   name; the symbol can be changed or put in front of any text.
 - **Editing by touch:** drag, pinch to scale and turn, a handle for the mouse, snapping to the
-  centre lines, undo/redo, a full view on the phone so the image is not small while you move
-  things. Labels and values can be overwritten or typed in by hand, also without a file.
+  centre lines, undo/redo, a full view on the phone (button or double tap) so the image is not
+  small while you move things. Labels and values can be overwritten or typed in by hand, also without a file.
 - **Export** as PNG or JPEG in 1080, 1440 or 2160 px (shorter side), with the photos or as a
   transparent overlay only; on the phone straight into the share sheet (Instagram, WhatsApp …).
 - **Private:** everything happens in the browser. Photos and activities are never uploaded; the
@@ -62,6 +62,10 @@ photo(s) in, overlay on top, image out.
 
 **Install on the phone:** Android/Chrome: menu ⋮ → “Install app”. iPhone/Safari: Share → “Add to
 Home Screen”.
+
+**Share to Trackstamp (Android, installed app):** Trackstamp then appears in the share menu. Share
+the downloaded ZIP/FIT/GPX from Files or Downloads, or photos from the gallery, and they open in
+the app as if dropped on it. Safari on the iPhone does not offer this.
 
 ## Hosting it yourself
 

@@ -5,7 +5,7 @@
    * zoom the selected photo). On a PC the mouse wheel scales, with Shift it turns.
    */
   import { app } from '../lib/state.svelte.ts';
-  import { coverPlacement, renderDoc, type Size } from '../lib/render.ts';
+  import { coverPlacement, renderBackground, renderDoc, type Size } from '../lib/render.ts';
   import { cellRects } from '../lib/mosaic.ts';
   import { getImage } from '../lib/images.ts';
   import { docAspect, type Layer } from '../lib/model.ts';
@@ -58,8 +58,26 @@
     if (canvas.height !== H) canvas.height = H;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
-    boxes = renderDoc(ctx, W, H, app.doc, app.activity, { background: showBackground, preview: true });
+    const backdrop = showBackground ? cachedBackdrop(W, H) : null;
+    boxes = renderDoc(ctx, W, H, app.doc, app.activity, { background: showBackground, preview: true, backdrop });
     drawOverlay(ctx, W, H);
+  }
+
+  /** the background drawn once per size and change, so moving a layer only redraws the layers */
+  let backdropCache: { key: string; canvas: HTMLCanvasElement } | null = null;
+  function cachedBackdrop(W: number, H: number): HTMLCanvasElement | null {
+    // photos are not reactive: their loading bumps app.tick
+    const key = `${W}x${H}|${app.tick}|${JSON.stringify(app.doc.background)}`;
+    if (backdropCache?.key !== key) {
+      const c = backdropCache?.canvas ?? document.createElement('canvas');
+      c.width = W;
+      c.height = H;
+      const ctx = c.getContext('2d');
+      if (!ctx) return null;
+      renderBackground(ctx, W, H, app.doc, true);
+      backdropCache = { key, canvas: c };
+    }
+    return backdropCache.canvas;
   }
 
   // ---- geometry (canvas pixels) ---------------------------------------------------------------
@@ -199,6 +217,10 @@
 
   const pointers = new Map<number, P>();
   let gesture: Gesture | null = null;
+  /** where and when the current single touch began, and the last short tap: a double tap toggles the full view */
+  let press: { time: number; p: P } | null = null;
+  let lastTap: { time: number; p: P } | null = null;
+  const narrow = () => matchMedia('(max-width: 899.98px)').matches;
 
   function pos(e: PointerEvent | WheelEvent): P {
     const r = canvas!.getBoundingClientRect();
@@ -245,6 +267,7 @@
     canvas.setPointerCapture(e.pointerId);
     const p = pos(e);
     pointers.set(e.pointerId, p);
+    press = pointers.size === 1 ? { time: e.timeStamp, p } : null;
     if (pointers.size === 2) return startPinch();
     if (pointers.size > 2) return;
     const sel = app.layer;
@@ -355,6 +378,15 @@
     if (!pointers.has(e.pointerId)) return;
     const p = pos(e);
     pointers.delete(e.pointerId);
+    if (press && pointers.size === 0 && e.type === 'pointerup') {
+      const tap = e.timeStamp - press.time < 300 && dist(p, press.p) < 12 * dpr();
+      if (tap && lastTap && e.timeStamp - lastTap.time < 400 && dist(p, lastTap.p) < 40 * dpr() && narrow()) {
+        app.fullView = !app.fullView;
+        lastTap = null;
+      } else {
+        lastTap = tap ? { time: e.timeStamp, p } : null;
+      }
+    }
     const g = gesture;
     if (g?.kind === 'tap' && pointers.size === 0 && dist(p, g.start) <= 12 * dpr() && e.type === 'pointerup') onEmptyCell(g.cell);
     if (g?.kind === 'pinch' && pointers.size === 1) {

@@ -67,7 +67,11 @@ changes to the app.
   everything in `{#key app.lang}`. Labels drawn into the image and number formats (`format.ts`)
   follow the language too.
 - `pwa.ts` (repo root) — Vite plugin writing `manifest.webmanifest` and `sw.js` (adapted from
-  Topside).
+  Topside). The manifest declares a share target (Android, installed app): the shared files
+  arrive as a multipart POST to `./share-target`, the service worker keeps them in the cache
+  `shared-files` and opens `./?shared`; `share.ts` takes them out after `restoreSession()` and
+  passes them to `importFiles()`. The constants live in `share.ts`, which pwa.ts imports at build
+  time, so that module must not touch the DOM on loading.
 
 ## UI (src/components)
 
@@ -76,11 +80,14 @@ changes to the app.
 - `Stage.svelte` redraws in one `$effect` that calls `renderDoc()`, so every document field it
   reads is a dependency. Bitmaps and web fonts are not reactive: whatever loads them bumps
   `app.tick` (`main.ts` for fonts, `state.svelte.ts` for images), and code depending on them
-  reads `app.tick`. Pointer handling works in canvas pixels: a layer under the finger moves, the
+  reads `app.tick`. The background (colour, photos, dim) is drawn into a cached canvas
+  (`renderBackground()`) keyed by size, `app.tick` and the background JSON, so moving a layer
+  only redraws the layers (about 8× faster with four large photos). Pointer handling works in canvas pixels: a layer under the finger moves, the
   round handle scales and turns, two fingers pinch the selected layer or zoom the selected photo
   cell, a drag on a photo pans it, a tap on an empty cell opens the photo picker.
-- On the phone a button on the stage sets `app.fullView`: panel and tabs are hidden and the image
-  gets the whole screen. From 900 px wide the button is hidden and the flag has no effect.
+- On the phone a button on the stage, or a double tap on the image, toggles `app.fullView`: panel
+  and tabs are hidden and the image gets the whole screen. From 900 px wide the button is hidden,
+  double taps do nothing and the flag has no effect.
 - Dropped files go through `importFiles()`: photos first (they can change the aspect), then
   overlays (PNG/WebP with transparency), then the activity.
 - Ad-hoc UI checks: run the build with `npm run preview`, drive headless Edge over the DevTools
