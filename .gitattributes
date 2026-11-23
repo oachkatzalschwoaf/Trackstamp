@@ -1,0 +1,6 @@
+* text=auto eol=lf
+
+# Images stay as they are.
+*.png binary
+*.jpg binary
+*.woff2 binary

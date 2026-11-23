@@ -1,0 +1,16 @@
+node_modules/
+coverage/
+*.log
+.DS_Store
+
+# Private photos and activities never go into this repository.
+example/
+*.fit
+*.FIT
+*.gpx
+*.tcx
+*.zip
+
+# Local settings
+.env.local
+.env.*.local
