@@ -80,6 +80,7 @@ const PRIORITY: Record<Sport, StatKey[]> = {
   walk: ['distance', 'movingTime', 'ascent', 'pace', 'avgHr', 'calories'],
   climb: ['distance', 'ascent', 'movingTime', 'maxAlt', 'avgHr', 'calories'],
   ski: ['distance', 'ascent', 'movingTime', 'maxAlt', 'maxSpeed', 'calories'],
+  skitour: ['distance', 'ascent', 'movingTime', 'maxAlt', 'avgHr', 'calories'],
   run: ['distance', 'pace', 'movingTime', 'ascent', 'avgHr', 'calories'],
   ride: ['distance', 'ascent', 'avgSpeed', 'movingTime', 'avgPower', 'calories'],
   gravel: ['distance', 'ascent', 'avgSpeed', 'movingTime', 'avgPower', 'calories'],

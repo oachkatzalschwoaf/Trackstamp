@@ -43,6 +43,11 @@ export const SYMBOLS: Record<SymbolId, Glyph> = {
     stroke: 'M15 4a2 2 0 1 0 4 0a2 2 0 1 0-4 0M15 8l-4 4.5M15 8l3.5 3M11 12.5l3.5 3-2.5 3.5M18.5 11L16 19M4 16l15.5 4.5c1 .3 1.8-.2 2-1',
     box: [3, 1, 22.5, 21.6],
   },
+  // climbing on skins: the ski points uphill, the pole is set ahead
+  skitour: {
+    stroke: 'M11 3.5a2 2 0 1 0 4 0a2 2 0 1 0-4 0M11.5 7.5L9 12.5l3.5 1.5v4M9 12.5l-3.5 8M11.5 7.5l3 3 3.9-2.7M17.5 5.5l3 8M2 22l18-6.5c1-.4 2-.1 2.5.9',
+    box: [1, 0.5, 23.5, 23],
+  },
   climb: { stroke: 'M2 21l7-10 3.5 4.5 3-4 6.5 9.5zM9 11V3l5 2-5 2', box: [1, 2, 23, 22] },
   swim: {
     stroke:

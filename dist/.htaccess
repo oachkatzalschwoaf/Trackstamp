@@ -1,5 +1,6 @@
 # Trackstamp: settings for Apache hosting. Put this next to index.html.
-# Everything runs in the browser; photos and activities never leave the device.
+# Everything runs in the browser; photos and activities never leave the device. The only other
+# server the app may contact is Strava, when a user connects it (connect-src below).
 
 RewriteEngine On
 RewriteCond %{HTTPS} !=on
@@ -18,5 +19,5 @@ AddType application/manifest+json .webmanifest
   Header always set X-Content-Type-Options "nosniff"
   Header always set Referrer-Policy "no-referrer"
   Header always set X-Frame-Options "DENY"
-  Header always set Content-Security-Policy "default-src 'self'; style-src 'self'; img-src 'self' blob: data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+  Header always set Content-Security-Policy "default-src 'self'; style-src 'self'; img-src 'self' blob: data:; connect-src 'self' https://www.strava.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
 </IfModule>

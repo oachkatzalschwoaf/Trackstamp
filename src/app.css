@@ -439,6 +439,7 @@ label.field,
 
 input:not([type]),
 input[type='text'],
+input[type='password'],
 textarea,
 select {
   font: inherit;
@@ -784,6 +785,63 @@ input[type='color'] {
   margin: 0;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
+}
+
+.hint a {
+  color: var(--accent);
+}
+
+/* Strava */
+
+summary {
+  min-height: 32px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.details-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 6px;
+}
+
+ol.hint {
+  padding-left: 18px;
+}
+
+a.link {
+  font-size: 0.85rem;
+}
+
+.activity-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.activity-list button {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px;
+  text-align: left;
+  border-radius: 8px;
+  background: var(--surface-2);
+  border: 1px solid transparent;
+  cursor: pointer;
+}
+
+.activity-list button.on {
+  border-color: var(--accent);
+}
+
+.activity-list small {
+  color: var(--muted);
 }
 
 /* export panel */

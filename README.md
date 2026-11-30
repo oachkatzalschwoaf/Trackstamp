@@ -33,25 +33,30 @@ photo(s) in, overlay on top, image out.
 - **Activities from FIT, GPX or TCX** (Garmin Connect's ZIP export works as it is): route, stats
   and charts are generated from the file — distance, elevation gain, moving time, speed, pace,
   heart rate, power, calories, max. altitude; for dives max. depth, dive time, water temperature
-  and the depth profile. Gravel and mountain-bike rides are recognised.
+  and the depth profile. Gravel rides, mountain-bike rides and ski tours are recognised.
+- **Strava connection (optional):** load the latest activity with one tap, or choose from the last
+  ten; see [Connecting Strava](#connecting-strava).
 - **Templates in Strava's style** with 1–6 stats (column, grid, bottom banner, profile, route
   only, row); afterwards every part is a layer of its own. The title is the activity's name with a
-  map pin, or only a symbol for the sport (ride, gravel, run, hike, dive …) when the file has no
-  name; the symbol can be changed or put in front of any text.
+  symbol for the sport (ride, gravel, run, hike, ski tour, dive …) in front, or the symbol alone
+  when the file has no name; the symbol can be changed (also to a map pin) or put in front of any
+  text.
 - **Editing by touch:** drag, pinch to scale and turn, a handle for the mouse, snapping to the
   centre lines, undo/redo, a full view on the phone (button or double tap) so the image is not
   small while you move things. Labels and values can be overwritten or typed in by hand, also without a file.
 - **Export** as PNG or JPEG in 1080, 1440 or 2160 px (shorter side), with the photos or as a
   transparent overlay only; on the phone straight into the share sheet (Instagram, WhatsApp …).
 - **Private:** everything happens in the browser. Photos and activities are never uploaded; the
-  current work is kept on the device (IndexedDB) and survives a reload.
+  current work is kept on the device (IndexedDB) and survives a reload. The app contacts another
+  server only if you connect Strava, and then only Strava.
 - **English and German**, also for the labels in the image and the number formats
   (13.62 km / 13,62 km).
 
 ## Using it
 
 1. **Background:** choose photos (several make a mosaic) and a format.
-2. **Activity:** load the FIT/GPX/TCX file. A template is applied right away.
+2. **Activity:** load the FIT/GPX/TCX file, or the activity from Strava. A template is applied
+   right away.
 3. **Layers:** pick another template, move things, add text, an overlay image or a chart.
 4. **Export:** share or save.
 
@@ -67,6 +72,29 @@ Home Screen”.
 the downloaded ZIP/FIT/GPX from Files or Downloads, or photos from the gallery, and they open in
 the app as if dropped on it. Safari on the iPhone does not offer this.
 
+## Connecting Strava
+
+Instead of loading a file, the app can fetch your activities from Strava. There is no server in
+between and no shared key: you use an API application of your own, which needs a Strava
+subscription.
+
+1. Create the application at [strava.com/settings/api](https://www.strava.com/settings/api). As
+   **Authorization Callback Domain** enter the domain Trackstamp runs on (without `https://` and
+   path; the app shows it). `localhost` works without that.
+2. In Trackstamp, tab **Activity** → **Connect Strava**: enter Client ID and Client Secret, then
+   **Connect with Strava** and allow the access.
+3. **Load latest activity**, or **Choose another** for the last ten. Nothing is fetched on its
+   own; the loaded activity is kept like one from a file.
+
+- Only read access is asked for (`activity:read`). “Also activities set to Only You” asks for
+  `activity:read_all`; routes then include your hidden map areas, e.g. around your home.
+- Client ID, Client Secret and the tokens are kept in this browser (localStorage) and sent to
+  Strava only. Treat them like a password: do not connect on a shared device.
+- **Disconnect** revokes the access; **Delete access data** also removes ID and Secret. “Start
+  over” keeps the connection.
+- Strava hands out no original file: route, stats and profiles come from its summary and data
+  streams, so single values can differ from a FIT file. Power estimated by Strava is left out.
+
 ## Hosting it yourself
 
 Any static web space with HTTPS will do (no PHP, no database, no Node on the server).
@@ -81,7 +109,8 @@ needed for installing the app and for the share sheet.
 
 - **Own app name:** `VITE_APP_NAME=...` in `.env.local` before building.
 - `.htaccess` (Apache) redirects to HTTPS and sets a strict Content Security Policy; nothing is
-  loaded from other servers (fonts are bundled).
+  loaded from other servers (fonts are bundled). The one allowed connection is to
+  `www.strava.com` for the Strava connection; remove it from `connect-src` to rule that out.
 
 ## Development
 

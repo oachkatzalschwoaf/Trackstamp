@@ -110,6 +110,20 @@ describe('FIT', () => {
     expect(depth?.peakX).toBeCloseTo(0.5);
   });
 
+  it('tells ski tours from skiing', async () => {
+    const skiing = (subSport: number) =>
+      buildFit([
+        { global: 20, fields: [[253, 'uint32', T0]] },
+        { global: 18, fields: [[5, 'enum', 13], [6, 'enum', subSport]] },
+      ]);
+    expect((await readActivity('tour.fit', skiing(37))).sport).toBe('skitour');
+    expect((await readActivity('resort.fit', skiing(38))).sport).toBe('ski');
+    const gpx = async (type: string) => (await readActivity('x.gpx', bytes(GPX.replace('hiking', type)))).sport;
+    expect(await gpx('backcountry_skiing')).toBe('skitour');
+    expect(await gpx('Skitour')).toBe('skitour');
+    expect(await gpx('resort_skiing')).toBe('ski');
+  });
+
   it('takes the FIT file out of a Garmin Connect ZIP', async () => {
     const zip = zipSync({ 'readme.txt': bytes('x'), '123_ACTIVITY.fit': gravelRide() });
     const a = await readActivity('export.zip', zip);

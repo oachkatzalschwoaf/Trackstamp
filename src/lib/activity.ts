@@ -7,7 +7,7 @@ import { decodeFit, isFit, FIT_EPOCH_OFFSET, FIT_TIMESTAMP_FIELD, type FitMessag
 import { number } from './format.ts';
 import { t } from './i18n.ts';
 
-export type Sport = 'hike' | 'run' | 'ride' | 'gravel' | 'mtb' | 'walk' | 'ski' | 'climb' | 'swim' | 'dive' | 'other';
+export type Sport = 'hike' | 'run' | 'ride' | 'gravel' | 'mtb' | 'walk' | 'ski' | 'skitour' | 'climb' | 'swim' | 'dive' | 'other';
 
 export const sportLabel = (s: Sport): string => t.sports[s];
 
@@ -66,11 +66,13 @@ export interface Activity {
   hasTime: boolean;
   samples: Sample[];
   summary: Summary;
+  /** set when the activity was loaded from Strava instead of a file */
+  strava?: { id: number; device?: string };
 }
 
 export class ActivityError extends Error {}
 
-const emptySample = (t: number): Sample => ({
+export const emptySample = (t: number): Sample => ({
   t,
   lat: null,
   lon: null,
@@ -181,6 +183,7 @@ function fromFit(bytes: Uint8Array, name: string): Activity {
   const subSport = num(session, 6) ?? num(sportMsg, 1);
   let sport: Sport = sportNo !== null ? (FIT_SPORTS[sportNo] ?? 'other') : 'other';
   if (sport === 'ride' && subSport !== null) sport = FIT_BIKE_SUB_SPORTS[subSport] ?? 'ride';
+  if (sportNo === 13 && subSport === 37) sport = 'skitour'; // alpine_skiing, backcountry
 
   const summary: Summary = {};
   if (session) {
@@ -252,6 +255,7 @@ function decodeXml(text: string): string {
 function sportFromText(text: string | null): Sport {
   const t = (text ?? '').toLowerCase();
   if (/div|tauch/.test(t)) return 'dive';
+  if (/backcountry.?ski|ski.?tour|ski.?mountaineer|skimo/.test(t)) return 'skitour';
   if (/ski|snowboard|langlauf/.test(t)) return 'ski';
   if (/gravel/.test(t)) return 'gravel';
   if (/mountain_?bik|mtb/.test(t)) return 'mtb';
@@ -428,7 +432,8 @@ const mean = (v: number[]) => v.reduce((a, b) => a + b, 0) / v.length;
 const max = (v: number[]) => v.reduce((a, b) => (b > a ? b : a), -Infinity);
 const min = (v: number[]) => v.reduce((a, b) => (b < a ? b : a), Infinity);
 
-function complete(a: Activity): Activity {
+/** Fills the summary's missing values from the samples. */
+export function complete(a: Activity): Activity {
   const { samples, summary: s } = a;
   fillDistance(samples);
   const depths = values(samples, 'depth');

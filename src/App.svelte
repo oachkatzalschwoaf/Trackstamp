@@ -9,6 +9,7 @@
   import {
     app,
     addPhotos,
+    finishStravaLogin,
     importFiles,
     newProject,
     persistDoc,
@@ -37,6 +38,7 @@
   onMount(() => {
     // files shared to the app come after the saved work, as if they had been dropped on it
     void restoreSession()
+      .then(finishStravaLogin)
       .then(takeSharedFiles)
       .then((files) => (files.length ? importFiles(files) : undefined));
   });

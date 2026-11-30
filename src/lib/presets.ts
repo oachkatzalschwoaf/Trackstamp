@@ -27,9 +27,9 @@ export function profileSeries(a: Activity | null): SeriesKey {
 export function presetLayers(id: PresetId, a: Activity | null, aspect: number): Layer[] {
   const Wu = aspect >= 1 ? 1080 * aspect : 1080;
   const Hu = aspect >= 1 ? 1080 : 1080 / aspect;
-  // a file without a usable name gets the sport's symbol alone instead of a title
+  // the sport's symbol goes in front of the name; a file without a usable name gets it alone
   const name = a ? a.name.trim() : t.defaultTitle;
-  const symbol: SymbolId = name || !a ? 'pin' : a.sport;
+  const symbol: SymbolId = a ? a.sport : 'pin';
   const title = (props: Partial<TextLayer>) => Object.assign(newTextLayer(name), { symbol }, props);
 
   const size = (l: Layer) => {

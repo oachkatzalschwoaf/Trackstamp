@@ -5,7 +5,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 Trackstamp is a mobile-first web app (PWA): photos (single or mosaic) as background, layers on
 top (overlay images, route, stats, profile chart, text) generated from FIT/GPX/TCX activities,
 exported as PNG/JPEG or as a transparent overlay. Everything runs in the browser; nothing is
-uploaded. GPL-2.0-only. Code, comments, commits and README are English; the UI is English and
+uploaded. The only other server it contacts is Strava, if the user connects it. GPL-2.0-only. Code, comments, commits and README are English; the UI is English and
 German.
 
 ## Commands
@@ -24,7 +24,11 @@ npx vitest run -t "gravel"             # tests whose name matches
 ```
 
 Run Vitest from a path with an upper-case drive letter (`W:\…`): with `w:\…` Vitest loads twice
-and every suite fails. TypeScript stays at 6.x: svelte-check 4 does not accept 7.
+and every suite fails. A Git Bash session can start in `w:\…`; `cd /` and then back into the
+repository fixes that (a plain `cd` into the same folder did not). There is no linter or
+formatter; `npm run check` is the only static check. Vitest runs without a DOM, and tests that
+compare formatted text set the language themselves (`setLanguage('de', false)`). TypeScript stays
+at 6.x: svelte-check 4 does not accept 7.
 
 `dist/` is not ignored: like Topside, the build is committed and uploaded as it is. Rebuild after
 changes to the app.
@@ -36,7 +40,9 @@ changes to the app.
   `layers` (`image`, `route`, `stats`, `chart`, `text`), plus `output` (export settings). Layer
   positions are the centre in 0–1 of width/height; sizes are in units, 1 unit = 1 px when the
   shorter side is 1080 px, so a document looks the same at every resolution. `normalizeDoc()`
-  fills fields a saved older document lacks — add defaults there when adding fields.
+  fills fields a saved older document lacks — add defaults there when adding fields. It merges the
+  top level, `background`, `output` and each layer, but not the entries of `background.cells` or
+  of a stats layer's `fields`.
 - `render.ts` — draws a document on a canvas; the same code for the editor preview
   (`preview: true` adds placeholders) and the export. Each layer is drawn in its own coordinate
   system (translate, rotate, scale) and returns its size in units, which `Stage.svelte` uses for
@@ -44,24 +50,34 @@ changes to the app.
 - `activity.ts` — FIT (`fit.ts`, decoder from Topside), GPX and TCX (tag scanning with regular
   expressions, no DOM, so it runs in tests), ZIP via fflate. File summary values win; missing
   ones are computed from samples (distance by haversine, climb with a 3 m threshold, moving time
-  by windowed speed). Sport from FIT session sport/sub_sport (gravel 46, mountain 8/47);
+  by windowed speed). Sport from FIT session sport/sub_sport (gravel 46, mountain 8/47, alpine
+  skiing with backcountry 37 is a ski tour);
   depth samples make any activity a dive. `track()` (Web Mercator, thinned) and `series()`
   (≤ 500 averaged steps) feed the route and chart layers.
+- `strava.ts` — optional Strava connection straight from the browser (no server): every user
+  brings their own API application; Client ID, Secret and tokens are in localStorage
+  (`trackstamp.strava`, so “Start over” keeps them). Ask for read scopes only. Strava replaces the
+  refresh token and the old one stops working, so token changes run one at a time (Web Locks).
+  `toActivity()` builds an `Activity` (marked with `strava`) from summary and streams. A new
+  address of Strava's also goes into `connect-src` in `public/.htaccess`.
 - `stats.ts` — the stat keys, how each value is formatted, and per-sport default fields.
 - `symbols.ts` — what a text layer can show in front of its text or alone (`symbol`: map pin or
   one per sport): own line drawings on a 24 × 24 grid with their visible box, used by the canvas
-  and the picker in `LayerProps.svelte`. When the file has no usable name, presets give the title
-  only the sport symbol.
+  and the picker in `LayerProps.svelte`. Presets put the activity's sport symbol in front of the
+  title (alone when the file has no usable name); the pin is for a title without an activity.
 - `presets.ts` — templates; they measure layers with `measureLayer()` and stack them in units for
   the current aspect. `state.relayoutIfUntouched()` lays an untouched preset out again when the
   aspect changes (first photo, new format).
 - `images.ts` — decoded bitmaps in memory (photos ≤ 2560 px short side), processed overlay
   versions (trim, knockout, tint) cached per layer. `persist.ts` keeps the document, the original
   image files and the activity in IndexedDB; `restoreSession()` brings them back, saving starts
-  only after that (`app.ready`).
+  only after that (`app.ready`). The saved activity is restored unchanged, so code must cope with
+  an `Activity` that lacks newer fields. On restore, stored images that `referencedImages()`
+  (`state.svelte.ts`) does not find are deleted. It looks only at photo cells and image layers;
+  add any new place that holds an image id.
 - `state.svelte.ts` — app state (`app.doc` deeply reactive; `app.activity` is `$state.raw` and is
-  replaced, never mutated) and all actions; undo/redo are JSON snapshots recorded 400 ms after a
-  change (App.svelte effect).
+  replaced, never mutated: `render.ts` caches the track and series per activity object) and all
+  actions; undo/redo are JSON snapshots recorded 400 ms after a change (App.svelte effect).
 - `i18n.ts` — `en` defines every string, `de` is typed by it. `t` is a live binding replaced by
   `setLanguage()`; read it at render time, never in module-level constants. App.svelte re-renders
   everything in `{#key app.lang}`. Labels drawn into the image and number formats (`format.ts`)
@@ -71,7 +87,13 @@ changes to the app.
   arrive as a multipart POST to `./share-target`, the service worker keeps them in the cache
   `shared-files` and opens `./?shared`; `share.ts` takes them out after `restoreSession()` and
   passes them to `importFiles()`. The constants live in `share.ts`, which pwa.ts imports at build
-  time, so that module must not touch the DOM on loading.
+  time, so that module must not touch the DOM on loading. Of the files in `public/`, only those in
+  `ICONS` are precached and hashed into the cache version; add others there if they must work
+  offline.
+- A new layer type: `npm run check` leads to `model.ts`, `render.ts`, `i18n.ts` and the icon map
+  in `LayersPanel.svelte`, but not to the add button there, to the settings in `LayerProps.svelte`
+  or to `export.ts`, which loads fonts and characters only for `stats` and `text` layers before
+  rendering at full size. Presets replace every layer that is not an `image`.
 
 ## UI (src/components)
 
@@ -89,7 +111,8 @@ changes to the app.
   and tabs are hidden and the image gets the whole screen. From 900 px wide the button is hidden,
   double taps do nothing and the flag has no effect.
 - Dropped files go through `importFiles()`: photos first (they can change the aspect), then
-  overlays (PNG/WebP with transparency), then the activity.
+  overlays (PNG/WebP/GIF with see-through pixels), then the activity (only the first activity
+  file).
 - Ad-hoc UI checks: run the build with `npm run preview`, drive headless Edge over the DevTools
   protocol, and feed files by dispatching a `drop` `DragEvent` with a `DataTransfer` on `window`;
   generated photos and GPX keep real data out of it.
@@ -100,6 +123,7 @@ changes to the app.
   ignored); tests use synthetic files (`test/fit-builder.ts`, inline GPX).
 - Every UI text goes into both languages in `i18n.ts`.
 - Strict CSP in `public/.htaccess`: no inline styles in markup (use `style:` directives), nothing
-  loaded from other servers; fonts are bundled from Fontsource and must be SIL OFL.
+  loaded from other servers; fonts are bundled from Fontsource and must be SIL OFL. `dev` and
+  `preview` do not send these headers, so violations show only on the Apache host.
 - No browser tests in the repository; UI changes are checked by hand or with ad-hoc
   headless-browser scripts.

@@ -10,6 +10,7 @@ import { canvasSize, defaultDoc, docAspect, newImageLayer, normalizeDoc, type Do
 import { layoutFor, mosaicCount } from './mosaic.ts';
 import * as db from './persist.ts';
 import { defaultPreset, presetLayers, type PresetId } from './presets.ts';
+import * as strava from './strava.ts';
 import { clamp, newId } from './util.ts';
 
 export type Tab = 'bg' | 'layers' | 'data' | 'export';
@@ -17,6 +18,10 @@ export type Tab = 'bg' | 'layers' | 'data' | 'export';
 class AppState {
   doc = $state<Doc>(defaultDoc());
   activity = $state.raw<Activity | null>(null);
+  /** copy of the stored Strava account; refreshed after every Strava action */
+  strava = $state.raw<strava.StravaAccount | null>(strava.readAccount());
+  /** the activities offered to choose from, once asked for (not saved) */
+  stravaRecent = $state.raw<strava.StravaSummary[] | null>(null);
   /** id of the selected layer */
   selected = $state<string | null>(null);
   /** index of the selected photo cell */
@@ -274,18 +279,22 @@ export async function openActivity(file: File): Promise<void> {
   try {
     const a = await readActivity(file.name, new Uint8Array(await file.arrayBuffer()));
     if (!a.samples.length) throw new Error(t.noSamples);
-    app.activity = a;
-    void db.putState('activity', a).catch(() => undefined);
-    if (!app.doc.layers.some((l) => l.type !== 'image')) {
-      applyPreset(defaultPreset(a));
-      notify(t.activityLoadedPreset);
-    } else {
-      notify(t.activityLoaded);
-    }
+    useActivity(a);
   } catch (e) {
     notify(message(e), true);
   } finally {
     app.busy = false;
+  }
+}
+
+function useActivity(a: Activity): void {
+  app.activity = a;
+  void db.putState('activity', a).catch(() => undefined);
+  if (!app.doc.layers.some((l) => l.type !== 'image')) {
+    applyPreset(defaultPreset(a));
+    notify(t.activityLoadedPreset);
+  } else {
+    notify(t.activityLoaded);
   }
 }
 
@@ -298,6 +307,69 @@ export function updateActivity(change: Partial<Pick<Activity, 'name' | 'sport'>>
 export function removeActivity(): void {
   app.activity = null;
   void db.deleteState('activity').catch(() => undefined);
+}
+
+// ---- Strava ---------------------------------------------------------------------------------------
+
+async function stravaTask(task: () => Promise<void>): Promise<void> {
+  app.busy = true;
+  try {
+    await task();
+  } catch (e) {
+    notify(message(e), true);
+  } finally {
+    app.strava = strava.readAccount();
+    if (!app.strava?.tokens) app.stravaRecent = null;
+    app.busy = false;
+  }
+}
+
+/** Leaves the app for Strava's permission page, which returns to it. */
+export function connectStrava(clientId: string, clientSecret: string, readAll: boolean): Promise<void> {
+  return stravaTask(async () => {
+    const url = strava.startLogin(clientId, clientSecret, readAll, new URL('./', location.href).href);
+    // a change may still be waiting for the debounce
+    if (app.ready) await db.putState('doc', JSON.parse(JSON.stringify(app.doc))).catch(() => undefined);
+    location.assign(url);
+  });
+}
+
+/** Call when the app starts: finishes a sign-in Strava has returned from. */
+export async function finishStravaLogin(): Promise<void> {
+  const callback = strava.takeCallback();
+  if (!callback) return;
+  app.tab = 'data';
+  await stravaTask(async () => {
+    if (await strava.finishLogin(callback)) notify(t.stravaConnectedToast);
+    else notify(t.stravaLoginFailed, true);
+  });
+}
+
+export function loadStravaList(): Promise<void> {
+  return stravaTask(async () => {
+    app.stravaRecent = await strava.recentActivities(10);
+    if (!app.stravaRecent.length) notify(t.stravaNone, true);
+  });
+}
+
+export function loadStravaActivity(summary: strava.StravaSummary): Promise<void> {
+  return stravaTask(async () => useActivity(await strava.fetchActivity(summary)));
+}
+
+export function loadStravaLatest(): Promise<void> {
+  return stravaTask(async () => {
+    const [latest] = await strava.recentActivities(1);
+    if (latest) useActivity(await strava.fetchActivity(latest));
+    else notify(t.stravaNone, true);
+  });
+}
+
+/** `forget` also deletes Client ID and Secret. */
+export function disconnectStrava(forget = false): Promise<void> {
+  return stravaTask(async () => {
+    const told = await (forget ? strava.forgetAccount() : strava.disconnect());
+    if (!told) notify(t.stravaNotRevoked, true);
+  });
 }
 
 // ---- Layers ---------------------------------------------------------------------------------------
