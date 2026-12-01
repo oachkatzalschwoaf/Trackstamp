@@ -6,7 +6,7 @@
  * 1 px on an image whose shorter side is 1080 px. So the same document renders alike at any
  * resolution.
  */
-import { seriesLabel, type SeriesKey } from './activity.ts';
+import { seriesLabel, type Activity, type SeriesKey } from './activity.ts';
 import type { FontId } from './fonts.ts';
 import { getImage } from './images.ts';
 import { mosaicCount, type MosaicId } from './mosaic.ts';
@@ -240,6 +240,26 @@ const DEFAULTS: { [T in Layer['type']]: () => Extract<Layer, { type: T }> } = {
   chart: () => newChartLayer('alt'),
   text: () => newTextLayer(''),
 };
+
+/**
+ * Moves title layers on to another activity: a text still showing the previous one's name and a
+ * symbol still showing its sport follow, whatever was changed by hand stays. Without a previous
+ * activity only the template's placeholder title (default text with the pin) is taken over.
+ */
+export function retitle(layers: Layer[], previous: Activity | null, next: Activity): void {
+  const oldName = previous ? previous.name.trim() : t.defaultTitle;
+  const oldSymbol: SymbolId = previous ? previous.sport : 'pin';
+  for (const l of layers) {
+    if (l.type !== 'text') continue;
+    const named = l.text.trim() === oldName;
+    const symbol = l.symbol === oldSymbol;
+    if (!previous && !(named && symbol)) continue;
+    // an activity without a name has the symbol alone as its title
+    const follows = named && (oldName !== '' || symbol);
+    if (follows) l.text = next.name.trim();
+    if (symbol || (follows && !l.text && !l.symbol)) l.symbol = next.sport;
+  }
+}
 
 /** Fills in fields a document saved by an older version lacks. */
 export function normalizeDoc(saved: Partial<Doc>): Doc {

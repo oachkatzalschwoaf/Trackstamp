@@ -6,7 +6,7 @@ import { readActivity, type Activity } from './activity.ts';
 import { isActivityFile } from './files.ts';
 import { lang, t, type Lang } from './i18n.ts';
 import { addImage, forgetImages, getImage, ImageError, processedImage, type ImageKind, type StoredImage } from './images.ts';
-import { canvasSize, defaultDoc, docAspect, newImageLayer, normalizeDoc, type Doc, type ImageLayer, type Layer } from './model.ts';
+import { canvasSize, defaultDoc, docAspect, newImageLayer, normalizeDoc, retitle, type Doc, type ImageLayer, type Layer } from './model.ts';
 import { layoutFor, mosaicCount } from './mosaic.ts';
 import * as db from './persist.ts';
 import { defaultPreset, presetLayers, type PresetId } from './presets.ts';
@@ -288,20 +288,33 @@ export async function openActivity(file: File): Promise<void> {
 }
 
 function useActivity(a: Activity): void {
+  const previous = app.activity;
   app.activity = a;
   void db.putState('activity', a).catch(() => undefined);
   if (!app.doc.layers.some((l) => l.type !== 'image')) {
     applyPreset(defaultPreset(a));
     notify(t.activityLoadedPreset);
   } else {
+    followActivity(previous, a);
     notify(t.activityLoaded);
   }
 }
 
+/**
+ * A preset nobody has touched is laid out again for the activity (title, symbol, the sport's
+ * numbers). Otherwise the layers stay where they are and only the title follows.
+ */
+function followActivity(previous: Activity | null, next: Activity): void {
+  if (lastPreset && dataLayersJson() === lastPreset.json) applyPreset(lastPreset.id);
+  else retitle(app.doc.layers, previous, next);
+}
+
 export function updateActivity(change: Partial<Pick<Activity, 'name' | 'sport'>>): void {
-  if (!app.activity) return;
-  app.activity = { ...app.activity, ...change };
+  const previous = app.activity;
+  if (!previous) return;
+  app.activity = { ...previous, ...change };
   void db.putState('activity', app.activity).catch(() => undefined);
+  followActivity(previous, app.activity);
 }
 
 export function removeActivity(): void {

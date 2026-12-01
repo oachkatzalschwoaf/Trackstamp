@@ -67,7 +67,9 @@ changes to the app.
   title (alone when the file has no usable name); the pin is for a title without an activity.
 - `presets.ts` — templates; they measure layers with `measureLayer()` and stack them in units for
   the current aspect. `state.relayoutIfUntouched()` lays an untouched preset out again when the
-  aspect changes (first photo, new format).
+  aspect changes (first photo, new format). For a new activity (or a changed name or sport)
+  `followActivity()` does the same; with touched layers `retitle()` (`model.ts`) only changes the
+  title text and symbol that still show the previous activity.
 - `images.ts` — decoded bitmaps in memory (photos ≤ 2560 px short side), processed overlay
   versions (trim, knockout, tint) cached per layer. `persist.ts` keeps the document, the original
   image files and the activity in IndexedDB; `restoreSession()` brings them back, saving starts
