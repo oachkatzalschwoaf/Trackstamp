@@ -64,6 +64,7 @@ photo(s) in, overlay on top, image out.
 
 - Garmin Connect (web): activity → gear icon → “Export Original” → load the ZIP.
 - Strava (web): activity → ··· → “Export GPX”.
+- Strava, without a file: connect it once, see [Connecting Strava](#connecting-strava).
 
 **Install on the phone:** Android/Chrome: menu ⋮ → “Install app”. iPhone/Safari: Share → “Add to
 Home Screen”.
@@ -111,6 +112,7 @@ needed for installing the app and for the share sheet.
 - `.htaccess` (Apache) redirects to HTTPS and sets a strict Content Security Policy; nothing is
   loaded from other servers (fonts are bundled). The one allowed connection is to
   `www.strava.com` for the Strava connection; remove it from `connect-src` to rule that out.
+  On another web server, send the same headers (`connect-src 'self' https://www.strava.com`).
 
 ## Development
 
@@ -126,6 +128,10 @@ npm run build   # -> dist/
 
 On Windows, run Vitest from a path with an upper-case drive letter (`W:\…`, not `w:\…`).
 
+No credentials belong in this repository. `.env` is committed and only holds the default app name;
+put your own settings into `.env.local`, which is ignored. Tests use synthetic files and made-up
+Strava values.
+
 **Translations** live in `src/lib/i18n.ts`: `en` defines every text, `de` is typed by it. To add a
 language, add its object and register it in `Lang` and `STRINGS`.
 
@@ -136,8 +142,10 @@ More in [CLAUDE.md](CLAUDE.md).
 - [Topside](https://github.com/oachkatzalschwoaf/subsurface_web) — the author's Subsurface dive-log app; the FIT decoder
   (`src/lib/fit.ts`), the PWA plugin (`pwa.ts`) and the test FIT builder come from there.
 - [Strava](https://www.strava.com) — the share images that inspired the templates and the German
-  stat labels. Trackstamp is an independent project, not affiliated with or endorsed by Strava;
-  “Strava” is a trademark of Strava, Inc. No Strava logo or artwork is used.
+  stat labels. The optional connection uses Strava's [API](https://developers.strava.com) with an
+  API application of your own, under Strava's API terms. Trackstamp is an independent project, not
+  affiliated with or endorsed by Strava; “Strava” is a trademark of Strava, Inc. No Strava logo or
+  artwork is used.
 - [FIT protocol](https://developer.garmin.com/fit/protocol/) — the decoder is written from the
   public protocol description; Garmin's FIT SDK is not used.
 - [Fontsource](https://fontsource.org): Montserrat, Bebas Neue, Anton, Archivo Black, Kanit — all
